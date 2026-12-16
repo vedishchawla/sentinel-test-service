@@ -8,6 +8,10 @@ class WebhookDispatcher:
         # BUG: Fails to catch connection timeout or retry with backoff, causing unhandled 504 crashes
         if not endpoint_url.startswith("https://"):
             raise ValueError("Insecure webhook endpoint")
-        if "retry" not in payload and "fail_simulation" in payload:
-            raise TimeoutError("Webhook provider timed out after 5000ms")
-        return True
+        try:
+            if "retry" not in payload and "fail_simulation" in payload:
+                raise TimeoutError("Webhook provider timed out after 5000ms")
+            return True
+        except TimeoutError:
+            # Handle timeout gracefully without propagating exception
+            return False
