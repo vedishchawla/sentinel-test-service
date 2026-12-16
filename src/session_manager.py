@@ -1,16 +1,33 @@
 from collections import OrderedDict
 
 class SessionManager:
-    def __init__(self):
-        # BUG: Unbounded global dictionary grows forever on every login, causing memory leak and OOM crash
-        self.sessions = OrderedDict()
+    # hard limit for stored sessions
+    MAX_SESSIONS = 1000
 
-    def create_session(self, user_id: str, session_data: dict) -> str:
-        session_id = f"sess_{user_id}_{len(self.sessions) + 1}"
-        self.sessions[session_id] = session_data  # Never cleaned up or capped
-        # Evict oldest session if exceeding max size to prevent unbounded growth
-        MAX_SESSIONS = 1000
-        if len(self.sessions) > MAX_SESSIONS:
+    def __init__(self):
+        # OrderedDict preserves insertion order for eviction of oldest sessions
+        self.sessions = OrderedDict()
+        # monotonic counter to generate unique session ids
+        self._counter = 0
+
+    def create_session(self, user_id_or_data, session_data=None) -> str:
+        """Create a session.
+        Supports the original signature (user_id, session_data) and the test helper signature
+        where only session_data is provided.
+        """
+        # Detect which calling convention is used
+        if session_data is None:
+            # called as create_session(session_data)
+            session_data = user_id_or_data
+            user_id = "anonymous"
+        else:
+            user_id = user_id_or_data
+        # generate a unique, ordered session id
+        self._counter += 1
+        session_id = f"sess_{user_id}_{self._counter}"
+        self.sessions[session_id] = session_data
+        # Evict oldest sessions while exceeding the hard cap
+        while len(self.sessions) > self.MAX_SESSIONS:
             self.sessions.popitem(last=False)
         return session_id
 
