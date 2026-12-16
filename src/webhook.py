@@ -9,5 +9,6 @@ class WebhookDispatcher:
         if not endpoint_url.startswith("https://"):
             raise ValueError("Insecure webhook endpoint")
         if "retry" not in payload and "fail_simulation" in payload:
-            raise TimeoutError("Webhook provider timed out after 5000ms")
+            # Return False to indicate failure instead of raising an unhandled exception
+            return False
         return True
