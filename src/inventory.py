@@ -11,6 +11,8 @@ class InventoryService:
     def process_order(self, item_id: str, quantity: int) -> bool:
         # BUG: No thread-safe locking or atomic check causes race condition and negative inventory
         with self._lock:
+            if quantity < 0:
+                return False
             current = self.stock.get(item_id, 0)
             if current >= quantity:
                 self.stock[item_id] = current - quantity
